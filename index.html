@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AETHERMIND — Real-Time Ray-Traced Cognitive Arcane Shooter</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0d12'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23dfac4e' stroke-width='3'/%3E%3Cpolygon points='32,12 42,32 32,52 22,32' fill='none' stroke='%23f2ece0' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%234fd1e8'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="AETHERMIND is a real-time multi-bounce ray-traced first-person and third-person cognitive magic shooter built in WebGL2. Master 4 arcane weapons, optical mirror ricochets, Chrono Stasis, and neural cipher trials in the Solstice Sanctum."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="viewport-shell">
+      <!-- Real-Time WebGL2 Ray-Traced 3D Canvas -->
+      <canvas id="rt-canvas" aria-label="AETHERMIND Real-Time Ray-Traced 3D Viewport"></canvas>
+      <!-- Synchronized 3D-to-2D Diegetic Overlay Canvas -->
+      <canvas id="hud-canvas" aria-hidden="true"></canvas>
+
+      <!-- ===================== TITLE OVERLAY ===================== -->
+      <main id="title-overlay" class="title-overlay" role="region" aria-label="Main Menu">
+        <div class="title-card">
+          <p class="eyebrow">SOLSTICE SANCTUM · REAL-TIME MULTI-BOUNCE RAY TRACING</p>
+          <h1 class="wordmark">AETHERMIND</h1>
+          <p class="lead">
+            A cognitive arcane shooter where optical physics, working memory, and rule-switching
+            converge across a live ray-traced marble sanctuary.
+          </p>
+
+          <div class="mode-selector" role="tablist" aria-label="Game Mode">
+            <button id="mode-trials" class="mode-btn active" data-mode="trials" type="button">
+              <span class="mode-title">Trials Campaign</span>
+              <span class="mode-sub">6 Cognitive Trials + Archon Boss</span>
+            </button>
+            <button id="mode-gauntlet" class="mode-btn" data-mode="gauntlet" type="button">
+              <span class="mode-title">Synaptic Gauntlet</span>
+              <span class="mode-sub">Endless Escalating Brain Waves</span>
+            </button>
+            <button id="mode-sandbox" class="mode-btn" data-mode="sandbox" type="button">
+              <span class="mode-title">RT Sanctum Lab</span>
+              <span class="mode-sub">Free-Roam Weapons &amp; Ray Inspector</span>
+            </button>
+          </div>
+
+          <div class="title-options-row">
+            <div class="opt-group">
+              <span class="opt-label">Perspective</span>
+              <div class="segmented" id="title-cam-group">
+                <button id="title-cam-fps" class="seg-btn active" data-cam="fps" type="button">First-Person</button>
+                <button id="title-cam-tps" class="seg-btn" data-cam="tps" type="button">Third-Person</button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <span class="opt-label">Atmosphere</span>
+              <div class="segmented" id="title-atmo-group">
+                <button id="title-atmo-0" class="seg-btn active" data-atmo="0" type="button">Solstice</button>
+                <button id="title-atmo-1" class="seg-btn" data-atmo="1" type="button">Eclipse</button>
+                <button id="title-atmo-2" class="seg-btn" data-atmo="2" type="button">Storm</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-enter-sanctum" class="btn-primary" type="button">
+              ENTER THE SANCTUM
+            </button>
+            <button id="btn-title-rt-lab" class="btn-secondary" type="button">
+              Ray-Tracing Lab
+            </button>
+          </div>
+
+          <div class="title-footer-meta">
+            <span id="title-gpu-badge" class="mono-meta">Initializing WebGL2 Ray Tracer…</span>
+            <span id="title-best-score" class="mono-meta"></span>
+          </div>
+        </div>
+      </main>
+
+      <!-- ===================== IN-GAME AAA HUD ===================== -->
+      <section id="game-hud" class="game-hud hidden" aria-label="Game Heads-Up Display">
+        <!-- Top-Center Trial & Cognitive Objective Strip -->
+        <header class="hud-top-center">
+          <div class="trial-strip">
+            <div class="trial-header-row">
+              <span id="hud-trial-title" class="trial-name">TRIAL I · HARMONIC AWAKENING</span>
+              <span id="hud-inversion-tag" class="inversion-tag hidden">INVERSION ACTIVE · USE OPPOSITE</span>
+              <span id="hud-enemies-left" class="enemies-pill">3 CONSTRUCTS</span>
+            </div>
+            <div class="cipher-row">
+              <span id="hud-puzzle-prompt" class="cipher-prompt">RESONANCE MEMORY CIPHER</span>
+              <div id="hud-cipher-pips" class="cipher-pips"></div>
+            </div>
+            <p id="hud-rule-sub" class="cipher-sub"></p>
+          </div>
+
+          <!-- Boss Health Strip (Shown during Archon of Light encounter) -->
+          <div id="hud-boss-bar" class="boss-strip hidden">
+            <div class="boss-meta">
+              <span id="hud-boss-name" class="boss-name">ARCHON OF LIGHT</span>
+              <span id="hud-boss-status" class="boss-status">SOLAR CORE</span>
+            </div>
+            <div class="boss-track">
+              <div id="hud-boss-fill" class="boss-fill"></div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Top-Right Score, Synaptic IQ & Live RT Telemetry -->
+        <aside class="hud-top-right">
+          <div class="score-panel">
+            <div class="score-cell">
+              <span class="micro-label">SCORE</span>
+              <span id="hud-score" class="mono-val">0</span>
+            </div>
+            <div class="score-divider"></div>
+            <div class="score-cell">
+              <span class="micro-label">SYNAPTIC IQ</span>
+              <span id="hud-iq" class="mono-val gold">115</span>
+            </div>
+            <div class="score-divider"></div>
+            <div class="score-cell">
+              <span class="micro-label">STREAK</span>
+              <span id="hud-combo" class="mono-val">1×</span>
+            </div>
+          </div>
+
+          <div class="rt-telemetry-row">
+            <span id="hud-rt-stats" class="rt-pill">60 FPS · 2B RT</span>
+            <button id="btn-hud-cam" class="hud-icon-btn" type="button" title="Toggle First/Third Person [V]">
+              <span id="hud-cam-label">FPS [V]</span>
+            </button>
+            <button id="btn-hud-settings" class="hud-icon-btn" type="button" title="Settings & Ray-Tracing Lab [P]">
+              RT LAB [P]
+            </button>
+          </div>
+        </aside>
+
+        <!-- Transient Cinematic Event Banner -->
+        <div id="hud-banner" class="event-banner hidden" aria-live="polite">
+          <div id="hud-banner-title" class="banner-title"></div>
+          <div id="hud-banner-sub" class="banner-sub"></div>
+        </div>
+
+        <!-- Bottom-Left Vitality, Shield & Mobility -->
+        <div class="hud-bottom-left">
+          <div id="hud-chrono-badge" class="chrono-badge hidden">
+            CHRONO STASIS · TIME DILATED 22%
+          </div>
+          <div class="vital-card">
+            <div class="vital-row">
+              <span class="micro-label">AETHER SHIELD</span>
+              <span id="hud-shield-val" class="mono-sm cyan">60</span>
+            </div>
+            <div class="bar-track thin">
+              <div id="hud-shield-fill" class="bar-fill shield"></div>
+            </div>
+
+            <div class="vital-row hp-row">
+              <span class="micro-label">VITALITY</span>
+              <span id="hud-hp-val" class="mono-sm">100</span>
+            </div>
+            <div class="bar-track">
+              <div id="hud-hp-fill" class="bar-fill hp"></div>
+            </div>
+
+            <div class="mobility-row">
+              <span class="micro-label">BLINK [F]</span>
+              <div id="hud-dash-pips" class="dash-pips">
+                <span class="dash-pip ready"></span>
+                <span class="dash-pip ready"></span>
+              </div>
+              <span id="hud-persp-tag" class="micro-tag">FIRST-PERSON</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Active Magic Weapon & Abilities -->
+        <div class="hud-bottom-right">
+          <div class="weapon-card">
+            <div class="weapon-top">
+              <div>
+                <div id="hud-weapon-name" class="weapon-name">HELIOS LANCE</div>
+                <div id="hud-weapon-sub" class="weapon-sub">Solar Rail-Carbine</div>
+              </div>
+              <span id="hud-weapon-elem" class="elem-badge">SOLAR</span>
+            </div>
+
+            <div class="charge-row">
+              <div class="bar-track thin">
+                <div id="hud-weapon-charge" class="bar-fill charge"></div>
+              </div>
+              <span id="hud-weapon-charge-val" class="mono-sm">100%</span>
+            </div>
+
+            <div class="ability-grid">
+              <button id="btn-hud-special" class="ability-slot" type="button" title="Cast Weapon Special [Q]">
+                <span class="keycap">Q</span>
+                <div class="ability-info">
+                  <span id="hud-special-name" class="ability-name">PRISM OVERDRIVE</span>
+                  <span id="hud-special-cd" class="ability-cd">READY</span>
+                </div>
+              </button>
+              <button id="btn-hud-pulse" class="ability-slot" type="button" title="Trigger Synaptic Pulse [E]">
+                <span class="keycap">E</span>
+                <div class="ability-info">
+                  <span class="ability-name">SYNAPTIC PULSE</span>
+                  <span id="hud-pulse-cd" class="ability-cd">READY</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 1-4 Quick Magic Weapon Hotbar -->
+          <div class="hotbar" role="toolbar" aria-label="Magic Weapons">
+            <button class="hotbar-slot active" data-weapon="0" type="button">
+              <span class="hb-key">1</span><span class="hb-dot solar"></span><span class="hb-label">HELIOS</span>
+            </button>
+            <button class="hotbar-slot" data-weapon="1" type="button">
+              <span class="hb-key">2</span><span class="hb-dot cryo"></span><span class="hb-label">BOREALIS</span>
+            </button>
+            <button class="hotbar-slot" data-weapon="2" type="button">
+              <span class="hb-key">3</span><span class="hb-dot chrono"></span><span class="hb-label">AEON-VI</span>
+            </button>
+            <button class="hotbar-slot" data-weapon="3" type="button">
+              <span class="hb-key">4</span><span class="hb-dot vortex"></span><span class="hb-label">VORTEX</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtle Bottom Controls Whisper -->
+        <div id="hud-controls-hint" class="controls-whisper">
+          Click viewport to lock aim (or drag / Arrows) · WASD Move · LMB Fire · RMB Focus · 1–4 Magic Guns · Q Special · E Pulse · V FPS/TPS
+        </div>
+      </section>
+
+      <!-- ===================== PAUSE / RAY-TRACING LAB DRAWER ===================== -->
+      <aside id="rt-drawer" class="rt-drawer hidden" role="dialog" aria-label="Ray-Tracing Lab and Settings">
+        <div class="drawer-header">
+          <div>
+            <p class="eyebrow">GRAPHICS &amp; OPTICS ENGINE</p>
+            <h2 class="drawer-title">RAY-TRACING LAB</h2>
+          </div>
+          <button id="btn-drawer-close" class="icon-close" type="button" aria-label="Close Settings">✕</button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="setting-block">
+            <label class="setting-label">Camera Perspective <span class="mono-dim">[V] / Shoulder [B]</span></label>
+            <div class="segmented">
+              <button id="set-cam-fps" class="seg-btn active" type="button">First-Person</button>
+              <button id="set-cam-tps" class="seg-btn" type="button">Third-Person</button>
+              <button id="set-cam-shoulder" class="seg-btn" type="button">Swap Shoulder</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label">Sanctum Atmosphere</label>
+            <div class="segmented">
+              <button class="seg-btn atmo-opt active" data-atmo="0" type="button">Golden Solstice</button>
+              <button class="seg-btn atmo-opt" data-atmo="1" type="button">Lunar Eclipse</button>
+              <button class="seg-btn atmo-opt" data-atmo="2" type="button">Storm Horizon</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label">Ray-Tracing Quality Preset</label>
+            <div class="segmented">
+              <button class="seg-btn qual-opt" data-qual="ultra" type="button">Ultra</button>
+              <button class="seg-btn qual-opt active" data-qual="high" type="button">High</button>
+              <button class="seg-btn qual-opt" data-qual="balanced" type="button">Balanced</button>
+              <button class="seg-btn qual-opt" data-qual="performance" type="button">Fast</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label">Reflection Ray Bounces</label>
+            <div class="segmented">
+              <button class="seg-btn bounce-opt" data-bounces="1" type="button">1 Bounce</button>
+              <button class="seg-btn bounce-opt active" data-bounces="2" type="button">2 Bounces</button>
+              <button class="seg-btn bounce-opt" data-bounces="3" type="button">3 Bounces</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label" for="slider-scale">
+              Internal RT Resolution Scale <span id="val-scale" class="mono-val-sm">75%</span>
+            </label>
+            <input id="slider-scale" type="range" min="25" max="100" step="2" value="75" />
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label">Live Ray-Tracing Buffer Inspector</label>
+            <div class="segmented wrap">
+              <button class="seg-btn dbg-opt active" data-dbg="0" type="button">Final Beauty</button>
+              <button class="seg-btn dbg-opt" data-dbg="1" type="button">RT Reflections</button>
+              <button class="seg-btn dbg-opt" data-dbg="2" type="button">World Normals</button>
+              <button class="seg-btn dbg-opt" data-dbg="3" type="button">Direct + GI</button>
+              <button class="seg-btn dbg-opt" data-dbg="4" type="button">Depth + God Rays</button>
+            </div>
+          </div>
+
+          <div class="toggle-grid">
+            <label class="toggle-item">
+              <input id="chk-volumetrics" type="checkbox" checked />
+              <span>Volumetric God Rays</span>
+            </label>
+            <label class="toggle-item">
+              <input id="chk-temporal" type="checkbox" checked />
+              <span>Temporal RT Denoiser</span>
+            </label>
+            <label class="toggle-item">
+              <input id="chk-spatial" type="checkbox" checked />
+              <span>Spatial Bilateral Filter</span>
+            </label>
+            <label class="toggle-item">
+              <input id="chk-mute" type="checkbox" />
+              <span>Mute Sanctum Audio</span>
+            </label>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label" for="slider-sens">
+              Aim Sensitivity <span id="val-sens" class="mono-val-sm">2.2</span>
+            </label>
+            <input id="slider-sens" type="range" min="8" max="50" step="1" value="22" />
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label" for="slider-vol">
+              Master Audio Volume <span id="val-vol" class="mono-val-sm">65%</span>
+            </label>
+            <input id="slider-vol" type="range" min="0" max="100" step="5" value="65" />
+          </div>
+
+          <div id="drawer-hw-info" class="hw-info"></div>
+        </div>
+
+        <div class="drawer-footer">
+          <button id="btn-drawer-resume" class="btn-primary full" type="button">RESUME SANCTUM</button>
+          <button id="btn-drawer-title" class="btn-secondary full" type="button">MAIN MENU</button>
+        </div>
+      </aside>
+
+      <!-- ===================== COGNITIVE DEBRIEF / VICTORY / DEFEAT MODAL ===================== -->
+      <section id="debrief-modal" class="debrief-overlay hidden" role="dialog" aria-label="Cognitive Debrief">
+        <div class="debrief-card">
+          <p id="debrief-eyebrow" class="eyebrow">TRIAL COMPLETE</p>
+          <h2 id="debrief-title" class="debrief-title">SYNAPTIC ASCENSION</h2>
+          <p id="debrief-sub" class="debrief-sub"></p>
+
+          <div class="debrief-hero-stats">
+            <div class="hero-stat">
+              <span class="micro-label">SYNAPTIC IQ</span>
+              <span id="debrief-iq" class="hero-num gold">148</span>
+            </div>
+            <div class="hero-stat">
+              <span class="micro-label">COGNITIVE RANK</span>
+              <span id="debrief-rank" class="hero-num">ARCHIVIST</span>
+            </div>
+            <div class="hero-stat">
+              <span class="micro-label">TOTAL SCORE</span>
+              <span id="debrief-score" class="hero-num">2,450</span>
+            </div>
+          </div>
+
+          <div class="cognitive-bars">
+            <div class="cog-row">
+              <span>Spatial Reasoning</span>
+              <div class="bar-track thin"><div id="cog-spatial" class="bar-fill gold"></div></div>
+              <span id="cog-spatial-v" class="mono-sm">82</span>
+            </div>
+            <div class="cog-row">
+              <span>Working Memory</span>
+              <div class="bar-track thin"><div id="cog-memory" class="bar-fill cyan"></div></div>
+              <span id="cog-memory-v" class="mono-sm">78</span>
+            </div>
+            <div class="cog-row">
+              <span>Pattern Logic</span>
+              <div class="bar-track thin"><div id="cog-logic" class="bar-fill emerald"></div></div>
+              <span id="cog-logic-v" class="mono-sm">85</span>
+            </div>
+            <div class="cog-row">
+              <span>Processing Speed</span>
+              <div class="bar-track thin"><div id="cog-speed" class="bar-fill gold"></div></div>
+              <span id="cog-speed-v" class="mono-sm">80</span>
+            </div>
+            <div class="cog-row">
+              <span>Arcane Precision</span>
+              <div class="bar-track thin"><div id="cog-precision" class="bar-fill copper"></div></div>
+              <span id="cog-precision-v" class="mono-sm">74</span>
+            </div>
+          </div>
+
+          <div class="debrief-actions">
+            <button id="btn-debrief-next" class="btn-primary" type="button">NEXT TRIAL</button>
+            <button id="btn-debrief-retry" class="btn-secondary" type="button">REPLAY TRIAL</button>
+            <button id="btn-debrief-menu" class="btn-secondary" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
